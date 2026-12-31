@@ -62,18 +62,22 @@ function frontier(plot: Plot, { points, markers }: Lab3Result['frontier']) {
   ctx.strokeStyle = color.ink
   ctx.lineWidth = 1.8
   ctx.stroke()
-  const labels: { x: number; y: number }[] = []
-  for (const s of strategies) {
-    const px = x(markers[s].stdISBps), py = y(markers[s].expectedISBps)
+  const dots = strategies.map(s => ({ s, px: x(markers[s].stdISBps), py: y(markers[s].expectedISBps) }))
+  const labels: { x: number; y: number; short: string; ink: string }[] = []
+  for (const { s, px, py } of dots) {
     const { short, color: ink } = style[s]
     // Keep all labels readable even when zero risk makes A–C equal TWAP.
     const lx = px > width - right - 48 ? px - 26 : px + 26
     let ly = py
     const step = py > height / 2 ? -16 : 16
-    while (labels.some(p => Math.abs(lx - p.x) < 40 && Math.abs(ly - p.y) < 15)) ly += step
-    labels.push({ x: lx, y: ly })
+    while (labels.some(p => Math.abs(lx - p.x) < 40 && Math.abs(ly - p.y) < 15) ||
+      dots.some(p => Math.abs(lx - p.px) < 23 && Math.abs(ly - p.py) < 12)) ly += step
+    labels.push({ x: lx, y: ly, short, ink })
     line(ctx, px, py, lx, ly, ink)
     dot(ctx, px, py, ink, 4)
+  }
+  // Draw text last so a neighboring marker's leader cannot strike through it.
+  for (const { x: lx, y: ly, short, ink } of labels) {
     ctx.fillStyle = '#ffffffec'
     ctx.fillRect(lx - 18, ly - 7, 36, 14)
     ctx.fillStyle = ink

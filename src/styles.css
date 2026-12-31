@@ -59,6 +59,9 @@ dialog a { color:var(--accent); margin-top:22px }
 select,.btn,.seed,.primary { height:37px; background:white; border:1px solid #d9deea; color:var(--ink); padding:0 12px;
   font-size:13px; font-weight:520; border-radius:8px; box-shadow:0 2px 3px #17254104 }
 select { width:215px; text-overflow:ellipsis }
+@media (min-width:781px) {
+  .actions select { width:auto; min-width:215px }
+}
 .btn:hover,select:hover,.seed:focus-within { border-color:#aba5ee; background:#fbfbff }
 .seed { padding-right:7px; color:var(--muted) }
 .seed input { border:0; padding:0; font:550 13px var(--mono); color:var(--ink); width:58px; appearance:textfield }
