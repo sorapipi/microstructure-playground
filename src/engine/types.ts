@@ -155,6 +155,173 @@ export interface Lab1Result extends Omit<FlowResult, 'events'> {
   volumes: VolumeLedger
 }
 
-export interface Lab2Config { seed: number; riskAversion: number; volatility: number }
-export interface Lab3Config { seed: number; targetQty: Qty; duration: number }
 export interface Lab4Config { seed: number; duration: number }
+
+export interface ToxicBurst {
+  startTime: number
+  endTime: number
+  direction: Side
+  intervalSec: number
+  qty: Qty
+}
+export interface Lab2Config extends Omit<Lab1Config, 'depthLevels' | 'trackedOrderId'> {
+  tickSize: number
+  riskAversion: number // gamma
+  volatility: number // sigma, ticks / sqrt(second)
+  kappa: number
+  horizon: 'finite' | 'stationary'
+  tauMin: number
+  tauEff: number
+  halfSpreadTicks: number
+  quoteQty: Qty
+  maxInventory: Qty
+  toxicFlow: readonly ToxicBurst[]
+  vpinBucketVolume: Qty
+  vpinWindowBuckets: number
+  markoutHorizonsSec?: readonly number[]
+}
+export interface QuoteInputs {
+  midTick: number
+  inventory: number
+  gamma: number
+  sigma: number
+  kappa: number
+  tau: number
+  bestBid?: PriceTick | null
+  bestAsk?: PriceTick | null
+  maxInventory?: Qty
+}
+export interface Quotes {
+  reservationPrice: number
+  spread: number
+  bidTick: PriceTick | null
+  askTick: PriceTick | null
+}
+export interface MidPoint { timestamp: number; midTick: number }
+export interface MakerFill {
+  timestamp: number
+  side: Side
+  priceTick: PriceTick
+  qty: Qty
+  preTradeMid: number
+}
+export interface MarkoutPoint {
+  horizonSec: number
+  volume: number
+  realizedHalfSpread: number | null
+  adverseDrift: number | null
+  markout: number | null
+}
+export interface MakerFrame extends Quotes {
+  inventory: number
+  cash: number
+  spreadCapture: number
+  inventoryDrag: number
+  totalPnL: number
+  totalPnLCurrency: number
+}
+export interface Lab2Frame extends MidPoint {
+  eventCount: number
+  naive: MakerFrame
+  avellanedaStoikov: MakerFrame
+  ofi: number
+  cumulativeOfi: number
+  vpin: number | null
+}
+export interface MakerResult {
+  fills: MakerFill[]
+  volumes: VolumeLedger
+  markoutCurve: MarkoutPoint[]
+  terminal: MakerFrame
+  maxAbsInventory: number
+  fillCount: number
+  pnlStd: number // ticks / sqrt(s), population std of frame increments scaled by sqrt(fps)
+  sharpe: number // 1 / sqrt(s), step Sharpe scaled by sqrt(fps), zero for zero variance
+}
+export interface Lab2Result extends Omit<FlowResult, 'events'> {
+  frames: Lab2Frame[]
+  tape: TapeEntry[]
+  midPath: MidPoint[]
+  naive: MakerResult
+  avellanedaStoikov: MakerResult
+  meanVpin: number | null
+  peakVpin: number | null
+}
+
+export interface AlmgrenChrissParams {
+  targetQty: Qty
+  duration: number
+  slices: number
+  gammaPerm: number
+  etaTemp: number
+  halfSpread: number
+  sigma: number
+  riskAversion: number
+}
+export interface Lab3Config extends AlmgrenChrissParams {
+  seed: number
+  side: Side
+  initialMidTick: number
+  tickSize: number
+  resilienceRate: number
+  transientImpact: number // ticks/share, cross-slice resilience only. etaTemp includes own-slice impact.
+  povRate: number
+  baseMarketVolumePerSlice: number
+  mcPaths?: number
+}
+export interface ExecutionPlan { holdings: number[]; trades: number[] }
+export interface AlmgrenChrissSchedule extends ExecutionPlan {
+  tau: number
+  etaTilde: number
+  holdingsExact: number[]
+  tradesExact: number[]
+  expectedISTicks: number
+  varianceISTicks: number
+}
+export const EXECUTION_STRATEGIES = ['IMMEDIATE_SWEEP', 'TWAP', 'POV', 'ALMGREN_CHRISS'] as const
+export type ExecutionStrategy = typeof EXECUTION_STRATEGIES[number]
+export interface ExecutionSlice {
+  timestamp: number
+  qty: number
+  remaining: number
+  fundamental: number
+  permanentMid: number
+  transientBefore: number
+  transientAfter: number
+  executionPrice: number | null
+}
+export interface ISDistribution {
+  meanBps: number
+  stdBps: number
+  p50Bps: number
+  p95Bps: number
+  histogram: { lowerBps: number; upperBps: number; count: number }[]
+}
+export interface ExecutionResult extends ExecutionPlan {
+  slices: ExecutionSlice[]
+  permanentCost: number
+  temporaryAndSpreadCost: number
+  transientCost: number // included in temporaryAndSpreadCost
+  timingNoiseCost: number
+  totalIS: number
+  isBps: number
+  isCurrency: number
+  distribution: ISDistribution
+}
+export interface FrontierPoint {
+  expectedISTicks: number
+  stdISTicks: number
+  expectedISBps: number
+  stdISBps: number
+}
+export interface EfficientFrontier {
+  points: (FrontierPoint & { riskAversion: number })[]
+  markers: Record<ExecutionStrategy, FrontierPoint>
+}
+export interface Lab3Result {
+  schedule: AlmgrenChrissSchedule
+  frontier: EfficientFrontier
+  priceIncrements: number[]
+  marketVolumes: number[]
+  strategies: Record<ExecutionStrategy, ExecutionResult>
+}

@@ -428,3 +428,29 @@ describe('Lab 1 causal playback', () => {
     }
   })
 })
+
+describe('first passive arrival', () => {
+  it('R1 restores an empty bid one tick below the sole ask', () => {
+    const { tape } = runLab1Cascade({
+      ...poisson, seed: 0, duration: 1, maxEvents: 1, offsetProbability: 1,
+      mu: [20, 1e-9, 1e-9, 1e-9, 1e-9, 1e-9],
+      initialBook: { bids: [], asks: [{ priceTick: 5, quantities: [50] }] },
+    })
+    expect(tape[0]).toMatchObject({
+      type: 'LO_BID', action: 'limit', order: { priceTick: 4 },
+      result: { trades: [], filledQty: 0, restingQty: poisson.lotSize },
+    })
+  })
+
+  it('R2 improves a wide ask by one tick', () => {
+    const { tape } = runLab1Cascade({
+      ...poisson, seed: 0, duration: 1, maxEvents: 1, offsetProbability: 1,
+      mu: [1e-9, 20, 1e-9, 1e-9, 1e-9, 1e-9],
+      initialBook: { bids: [{ priceTick: 100, quantities: [50] }], asks: [{ priceTick: 110, quantities: [50] }] },
+    })
+    expect(tape[0]).toMatchObject({
+      type: 'LO_ASK', action: 'limit', order: { priceTick: 109 },
+      result: { trades: [], filledQty: 0, restingQty: poisson.lotSize },
+    })
+  })
+})
