@@ -42,6 +42,14 @@ export function Header({ active, onChange }: { active: number; onChange: (i: num
         and inventory drag. Negative markout means price moved against the fill.</p>
       <p>VPIN measures volume imbalance across trade buckets. Amber starts at 0.5 and red at 0.75.
         OFI tracks signed changes at the best quotes. Prices and PnL are in ticks, time in seconds.</p>
+      <h3>04 · Execution risk</h3>
+      <p>Compare a sweep with time-weighted, volume participation and optimal schedules.
+        Select a strategy to inspect its impact and shortfall. Each slice trades at the open and
+        carries residual impact into the next slice.</p>
+      <h3>05 · Diagnostics</h3>
+      <p>Use a seeded stream or open a local CSV. A shaded band gives a 95% reference for sign
+        correlations. Compare the tails with a Gaussian and positive gaps with an exponential.
+        Shared links never contain your file.</p>
       <a href={streamhawkes}>Explore streamhawkes <ArrowUpRight size={14} /></a>
     </dialog>
   </header>

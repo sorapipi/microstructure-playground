@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
+import { bookState, maxShocks, type LabProps } from '../state/urlState'
 import { ArrowDownRight, ArrowUpRight, Eraser, Zap, ListOrdered, Activity, Layers } from 'lucide-react'
 import { LAB1_PRESETS as presets } from '../engine/presets'
 import { branchingMatrix, spectralRadius } from '../engine/hawkesOrderFlow'
@@ -11,14 +12,8 @@ import { depthCanvas } from '../renderers/depthCanvas'
 import { cascadeCanvas } from '../renderers/cascadeCanvas'
 import { color } from '../renderers/canvasKit'
 
-function initial(index: number) {
-  const base: Lab1Config = presets[index].config
-  return { index, seed: base.seed, mu: 1, coupling: 1, beta: base.beta[0][0],
-    lotSize: base.lotSize, shocks: base.manualShocks ?? [] }
-}
-
-function configuration(p: ReturnType<typeof initial>): Lab1Config {
-  const base = presets[p.index].config
+function configuration(p: LabProps<1>['p']): Lab1Config {
+  const base = presets[p.preset].config
   return { ...base, seed: p.seed, lotSize: p.lotSize, manualShocks: p.shocks,
     mu: base.mu.map(x => x * p.mu) as Vector6,
     alpha: base.alpha.map((row, i) => row.map((x, j) => i === j ? x : x * p.coupling)) as Matrix6,
@@ -78,15 +73,14 @@ function Tape({ clock, result }: Live) {
   </div>
 }
 
-export function Lab1OrderBook() {
-  const [p, set] = useState(() => initial(0))
+export function Lab1OrderBook({ p, set }: LabProps<1>) {
   const config = useMemo(() => configuration(p), [p])
   const rho = useMemo(() => spectralRadius(branchingMatrix(config)), [config])
   const sim = useWorkerSim('lab1', config)
   const result = sim.data
   const busy = sim.status !== 'ready'
   const clock = usePlayback(result?.endTime ?? config.duration, busy, 0.5)
-  function change(patch: Partial<typeof p>) { set(prev => ({ ...prev, ...patch })) }
+  function change(patch: Partial<typeof p>) { set({ ...p, ...patch }) }
   function inject(shock: ManualShock) {
     clock.pause()
     change({ shocks: [...p.shocks, shock] })
@@ -94,8 +88,8 @@ export function Lab1OrderBook() {
     clock.seek(Math.ceil(shock.timestamp * config.fps) / config.fps)
   }
   return <>
-    <Toolbar lab={0} presets={presets} preset={p.index} seed={p.seed}
-      select={index => { clock.seek(0); set(initial(index)) }}
+    <Toolbar presets={presets} state={p} snapshot={!busy && result ? { lab: 1, config, result } : null}
+      select={index => { clock.seek(0); set(bookState(index)) }}
       changeSeed={seed => change({ seed })} run={() => { clock.seek(0); change({}) }} />
     <div className="layout">
       <aside>
@@ -114,14 +108,14 @@ export function Lab1OrderBook() {
           </div>
         </ParameterPanel>
         <section className="card shocks">
-          <div className="row"><h2><Zap size={16} />Inject shock</h2><code>{p.shocks.length} set</code></div>
-          <button disabled={busy} className="btn ask" onClick={() => inject({
+          <div className="row"><h2><Zap size={16} />Inject shock</h2><code>{p.shocks.length} / {maxShocks}</code></div>
+          <button disabled={busy || p.shocks.length >= maxShocks} className="btn ask" onClick={() => inject({
             timestamp: clock.time, type: 'MARKET_SWEEP_SELL', qty: 60 })}>
             <ArrowDownRight size={16} />Sell Market Sweep <small>60</small></button>
-          <button disabled={busy} className="btn bid" onClick={() => inject({
+          <button disabled={busy || p.shocks.length >= maxShocks} className="btn bid" onClick={() => inject({
             timestamp: clock.time, type: 'MARKET_SWEEP_BUY', qty: 60 })}>
             <ArrowUpRight size={16} />Buy Market Sweep <small>60</small></button>
-          <button disabled={busy} className="btn warn" onClick={() => inject({
+          <button disabled={busy || p.shocks.length >= maxShocks} className="btn warn" onClick={() => inject({
             timestamp: clock.time, type: 'CANCEL_STORM_BID', count: 24 })}>
             <Zap size={16} />Bid Cancel Storm <small>24</small></button>
           <button disabled={!p.shocks.length} onClick={() => change({ shocks: [] })}><Eraser size={14} />Clear Shocks</button>

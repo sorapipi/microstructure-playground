@@ -15,6 +15,7 @@ export function useWorkerSim<K extends Kind>(kind: K, config: Input<K>) {
   const [state, setState] = useState<State<K>>({ data: null, status: 'idle', error: null, computeMs: 0 })
   const worker = useRef<Worker | null>(null)
   const active = useRef(0)
+  const unreadable = useRef(() => {})
   useLayoutEffect(() => () => {
     worker.current?.terminate()
     worker.current = null
@@ -22,17 +23,22 @@ export function useWorkerSim<K extends Kind>(kind: K, config: Input<K>) {
   useLayoutEffect(() => {
     const requestId = active.current = ++sequence
     setState(s => ({ ...s, status: 'computing', error: null }))
-    const fail = (error: string) => {
+    const fail = (error: string, failed = worker.current) => {
+      failed?.terminate()
+      if (worker.current === failed) worker.current = null
       if (active.current !== requestId) return
       setState({ data: null, error, status: 'error', computeMs: 0 })
-      worker.current?.terminate()
-      worker.current = null
     }
     const timer = window.setTimeout(() => {
       try {
-        const port = worker.current ??= new Worker(new URL('../worker/simulation.worker.ts', import.meta.url), { type: 'module' })
-        port.onerror = e => fail(e.message || 'Worker failed to load')
-        port.onmessageerror = () => fail('Unreadable worker reply')
+        let port = worker.current
+        if (!port) {
+          port = worker.current = new Worker(new URL('../worker/simulation.worker.ts', import.meta.url), { type: 'module' })
+          // Chromium has no onmessageerror attribute on Worker. Listen once per instance.
+          port.addEventListener('messageerror', () => unreadable.current())
+        }
+        port.onerror = e => fail(e.message || 'Worker failed to load', port)
+        unreadable.current = () => fail('Unreadable worker reply', port)
         port.onmessage = ({ data: reply }: MessageEvent<Response<K>>) => {
           if (reply.requestId !== active.current || reply.kind !== kind) return
           const { computeMs } = reply

@@ -41,12 +41,24 @@ describe('event time and calendar time', () => {
     expect(fitImpact(points.map(p => ({ ...p, deltaP: 0 })))).toMatchObject({ tStat: null, rSquared: null })
   })
 
-  it('extracts every pulse and fill including between frames and forced ties', () => {
+  it('counts a multi-level market sweep once with the full quantity and VWAP', () => {
+    const result = runLab1Cascade({ ...LAB1_PRESETS[0].config, duration: 1,
+      manualShocks: [{ type: 'MARKET_SWEEP_SELL', timestamp: 0, qty: 40 }] })
+    const first = result.tape[0]
+    expect(first.action === 'market' && first.result.trades.length).toBeGreaterThan(1)
+    const { trades } = extractObservationsFromLab1(result, 0.01)
+    expect(trades.filter(t => t.timestamp === 0)).toEqual([
+      { timestamp: 0, price: (30 * 10000 + 10 * 9999) / 40 * 0.01, qty: 40, sign: -1 },
+    ])
+  })
+
+  it('extracts separate aggressive orders between frames even on forced ties', () => {
     const result = runLab1Cascade({ ...LAB1_PRESETS[0].config, fps: 1, duration: 1,
       manualShocks: [0.2, 0.2].map(timestamp => ({ type: 'MARKET_SWEEP_BUY', qty: 40, timestamp })) })
     const obs = extractObservationsFromLab1(result, 0.01)
     expect(obs.eventTimestamps).toEqual(result.tape.map(e => e.timestamp))
     expect(obs.quotes.filter(q => q.timestamp === 0.2)).toHaveLength(2)
+    expect(obs.trades.filter(t => t.timestamp === 0.2)).toHaveLength(2)
     expect(obs.trades.filter(t => t.timestamp === 0.2).reduce((s, t) => s + t.qty * t.sign, 0)).toBe(80)
     expect(obs.quotes.at(-1)?.askPrice).toBe(result.frames[1].bestAsk! * 0.01)
     expect(() => extractObservationsFromLab1(result, 0)).toThrow(RangeError)

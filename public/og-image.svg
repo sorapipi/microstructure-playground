@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" font-family="Segoe UI, sans-serif">
+  <title>Microstructure Playground</title>
+  <rect width="1200" height="630" fill="#f8f9fd"/>
+  <rect x="64" y="59" width="64" height="64" rx="14" fill="#eceeff"/>
+  <path fill="#059669" d="M68 83H76V95H84V103H92V115H68Z"/>
+  <path fill="#e03950" d="M124 83H116V95H108V103H100V115H124Z"/>
+  <path d="M72 75H84V67C86 80 89 87 96 87V65C99 76 103 79 110 79V71C113 75 116 75 120 75" fill="none" stroke="#4f46e5" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <text x="145" y="98" font-size="19" font-weight="700" fill="#4f46e5">MARKET MICROSTRUCTURE</text>
+  <text x="60" y="242" font-size="74" font-weight="700" fill="#151b32">Microstructure</text>
+  <text x="60" y="322" font-size="74" font-weight="700" fill="#151b32">Playground</text>
+  <text x="65" y="396" font-size="26" fill="#54617c">Explore how orders move prices.</text>
+  <text x="65" y="435" font-size="26" fill="#54617c">Simulate, replay and measure impact.</text>
+
+  <rect x="654" y="62" width="482" height="414" rx="24" fill="#ffffff" stroke="#dfe4f0" stroke-width="2"/>
+  <text x="690" y="110" font-size="16" font-weight="700" fill="#43506b">Cumulative depth</text>
+  <text x="1000" y="110" font-size="16" font-weight="700" fill="#048361">Bid</text>
+  <text x="1066" y="110" font-size="16" font-weight="700" fill="#d73754">Ask</text>
+  <path fill="none" stroke="#e7ebf5" stroke-width="1.5" d="M688 148H1102M688 192H1102M688 236H1102M688 280H1102M736 135V280M816 135V280M895 135V280M974 135V280M1054 135V280M688 392H1102M688 436H1102M736 352V436M816 352V436M895 352V436M974 352V436M1054 352V436"/>
+  <path fill="#cefaeb" d="M688 280V142H712V155H728V185H761V194H786V221H819V238H843V244H869V264H885V280Z"/>
+  <path fill="#ffe1e7" d="M905 280V257H923V241H947V231H983V199H1005V182H1042V170H1065V141H1087V132H1102V280Z"/>
+  <path fill="none" stroke="#059669" stroke-width="5" d="M688 142H712V155H728V185H761V194H786V221H819V238H843V244H869V264H885V280"/>
+  <path fill="none" stroke="#e03950" stroke-width="5" d="M905 280V257H923V241H947V231H983V199H1005V182H1042V170H1065V141H1087V132H1102"/>
+  <text x="690" y="331" font-size="16" font-weight="700" fill="#43506b">Hawkes intensity</text>
+  <path fill="none" stroke="#4f46e5" stroke-width="4" stroke-linejoin="round" d="M688 431H710V403Q717 425 749 429V400Q752 410 757 413V381Q769 426 815 429V405Q819 417 832 421V393Q833 399 837 404V374Q840 384 845 389V348C858 396 882 421 925 426V397Q933 424 977 428V400Q981 410 988 416V383Q990 391 995 395V362C1010 412 1030 424 1070 428V402Q1076 421 1102 427"/>
+
+  <path fill="none" stroke="#dce1ef" stroke-width="2" d="M64 521H1136"/>
+  <text x="65" y="583" font-size="20" font-weight="700" fill="#4f46e5">01</text>
+  <text x="106" y="583" font-size="22" font-weight="700" fill="#27324c">Order book</text>
+  <text x="318" y="583" font-size="20" font-weight="700" fill="#4f46e5">02</text>
+  <text x="359" y="583" font-size="22" font-weight="700" fill="#27324c">Market making</text>
+  <text x="632" y="583" font-size="20" font-weight="700" fill="#4f46e5">03</text>
+  <text x="673" y="583" font-size="22" font-weight="700" fill="#27324c">Execution</text>
+  <text x="899" y="583" font-size="20" font-weight="700" fill="#4f46e5">04</text>
+  <text x="940" y="583" font-size="22" font-weight="700" fill="#27324c">Diagnostics</text>
+</svg>

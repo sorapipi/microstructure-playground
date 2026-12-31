@@ -30,6 +30,9 @@ function surface(canvas: HTMLCanvasElement, width: number, height: number, dpr: 
   return { ctx, width, height }
 }
 
+// Repaint at print resolution even when the screen is only 1×.
+export const printPlots = new WeakMap<HTMLCanvasElement, (target: Plot) => void>()
+
 // Time charts blit an immutable layer. Only the depth book and cursor
 // need dynamic paths. CSS owns the layout dimensions, including on resize.
 export function mountCanvas(canvas: HTMLCanvasElement, clock: Playback, paint: Paint, timeline: boolean, live: boolean) {
@@ -37,6 +40,18 @@ export function mountCanvas(canvas: HTMLCanvasElement, clock: Playback, paint: P
   let plot: Plot
   let disposed = false
   let dprQuery: MediaQueryList
+  function cursor({ ctx, width, height }: Plot) {
+    const x = crisp(scale(0, clock.end, left, width - right)(clock.time))
+    line(ctx, x, 5, x, height - 21, color.accent, 1.3)
+    ctx.fillStyle = color.accent
+    ctx.beginPath()
+    ctx.arc(x, 5, 3, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  printPlots.set(canvas, target => {
+    paint(target, clock.time)
+    if (timeline) cursor(target)
+  })
   function draw() {
     if (!plot || disposed) return
     const { ctx, width, height } = plot
@@ -44,12 +59,7 @@ export function mountCanvas(canvas: HTMLCanvasElement, clock: Playback, paint: P
     ctx.clearRect(0, 0, width, height)
     if (timeline) {
       ctx.drawImage(cache, 0, 0, width, height)
-      const x = crisp(scale(0, clock.end, left, width - right)(clock.time))
-      line(ctx, x, 5, x, height - 21, color.accent, 1.3)
-      ctx.fillStyle = color.accent
-      ctx.beginPath()
-      ctx.arc(x, 5, 3, 0, Math.PI * 2)
-      ctx.fill()
+      cursor(plot)
     } else paint(plot, clock.time)
     ctx.restore()
   }
@@ -87,6 +97,7 @@ export function mountCanvas(canvas: HTMLCanvasElement, clock: Playback, paint: P
   const unsubscribe = live ? clock.subscribeDraw(draw) : undefined
   return () => {
     disposed = true
+    printPlots.delete(canvas)
     observer.disconnect()
     unsubscribe?.()
     dprQuery?.removeEventListener('change', resize)
@@ -153,4 +164,40 @@ export function trace<T>(plot: Plot, items: T[], x: (item: T) => number,
   }
   ctx.stroke()
   ctx.setLineDash([])
+}
+
+
+export const tick = (n: number) => Math.abs(n) < 1e-12 ? '0' : String(+n.toPrecision(3))
+
+// Cartesian axes for non-time series. Values may already be in log space.
+export function grid({ ctx, width, height }: Plot, xd: [number, number], yd: [number, number],
+  title: string, xlabel: string, formatY = tick, columns = 4) {
+  const x = scale(...xd, left, width - right)
+  const y = scale(...yd, height - 39, 32)
+  ctx.textAlign = 'left'
+  ctx.fillStyle = color.ink
+  ctx.fillText(title, 6, 14)
+  ctx.fillStyle = color.muted
+  ctx.textAlign = 'right'
+  for (let i = 0; i <= 4; i++) {
+    const v = yd[0] + i / 4 * (yd[1] - yd[0])
+    line(ctx, left, crisp(y(v)), width - right, crisp(y(v)), color.grid)
+    ctx.fillText(formatY(v), left - 8, y(v) + 3, left - 10)
+  }
+  ctx.textAlign = 'center'
+  const n = width < 345 ? Math.min(columns, 2) : columns
+  for (let i = 0; n > 0 && i <= n; i++) {
+    const v = xd[0] + i / n * (xd[1] - xd[0])
+    line(ctx, crisp(x(v)), 32, crisp(x(v)), height - 39, color.grid)
+    ctx.fillText(tick(v), x(v), height - 23, Math.min(39, (width - left - right) / n - 2))
+  }
+  ctx.fillText(xlabel, (width + left - right) / 2, height - 5)
+  return { x, y }
+}
+
+export function dot(ctx: Plot['ctx'], x: number, y: number, fill: string, r = 2) {
+  ctx.fillStyle = fill
+  ctx.beginPath()
+  ctx.arc(x, y, r, 0, Math.PI * 2)
+  ctx.fill()
 }

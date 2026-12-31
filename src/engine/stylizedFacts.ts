@@ -43,10 +43,20 @@ export function extractObservationsFromLab1(result: Lab1Result, tickSize = 1): M
       askPrice: ask * tickSize, askQty: asks.get(ask)! })
   }
   for (const entry of tape) {
-    if (entry.action !== 'market' && entry.action !== 'limit') continue
-    for (const t of entry.result.trades) {
-      trades.push({ timestamp: t.timestamp, price: t.priceTick * tickSize, qty: t.qty,
-        sign: t.aggressorSide === 'BUY' ? 1 : -1 })
+    if (entry.action === 'market') {
+      // One aggressor can consume many resting orders. Keep tied pulses distinct.
+      let qty = 0, notional = 0
+      for (const fill of entry.result.trades) {
+        qty += fill.qty
+        notional += fill.priceTick * fill.qty
+      }
+      if (qty) trades.push({ timestamp: entry.timestamp, price: notional / qty * tickSize,
+        qty, sign: entry.order.side === 'BUY' ? 1 : -1 })
+    } else if (entry.action === 'limit') {
+      for (const t of entry.result.trades) {
+        trades.push({ timestamp: t.timestamp, price: t.priceTick * tickSize, qty: t.qty,
+          sign: t.aggressorSide === 'BUY' ? 1 : -1 })
+      }
     }
   }
   // Frame zero already includes any forced jumps at zero.

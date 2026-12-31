@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useMemo } from 'react'
+import { makerState, type LabProps } from '../state/urlState'
 import { Activity, ChartNoAxesCombined } from 'lucide-react'
 import { LAB2_PRESETS as presets } from '../engine/presets'
 import type { Lab2Config, Lab2Result, MakerResult } from '../engine/types'
 import { frameAt, usePlayback, useReadout, useWorkerSim, type Playback } from '../state/useWorkerSim'
-import { Toolbar, Transport } from '../components/Toolbar'
+import { Toolbar, Transport, useResultConfig } from '../components/Toolbar'
 import { Chart, Legend, ParameterPanel, Slider } from '../components/ParameterPanel'
 import { Equation } from '../components/Equation'
 import { color } from '../renderers/canvasKit'
@@ -42,29 +43,25 @@ function Live({ clock, result }: { clock: Playback; result: Lab2Result }) {
   </div>
 }
 
-export function Lab2MarketMaking() {
-  const [index, setIndex] = useState(0)
-  const [strength, setStrength] = useState(1)
-  const [config, set] = useState<Lab2Config>(presets[0].config)
+export function Lab2MarketMaking({ p, set }: LabProps<2>) {
+  const config = useMemo<Lab2Config>(() => {
+    const { preset, seed, riskAversion, volatility, kappa, horizon, halfSpreadTicks, maxInventory } = p
+    const base = presets[preset].config
+    const bursts = base.toxicFlow.length ? base.toxicFlow : presets[1].config.toxicFlow
+    return { ...base, seed, riskAversion, volatility, kappa, horizon, halfSpreadTicks, maxInventory,
+      toxicFlow: p.toxic ? bursts.map(b => ({ ...b, qty: Math.max(1, Math.round(b.qty * p.strength)) })) : [] }
+  }, [p])
   const sim = useWorkerSim('lab2', config)
+  // Don't overlay new burst windows on a previous run during debounce.
   const result = sim.data
+  const displayed = useResultConfig(config, result)
   const clock = usePlayback(result?.endTime ?? config.duration, sim.status !== 'ready')
-  const enabled = config.toxicFlow.length > 0
+  const enabled = p.toxic
   const finite = config.horizon === 'finite'
-  function change(p: Partial<Lab2Config>) { set(prev => ({ ...prev, ...p })) }
-  function select(i: number) {
-    clock.seek(0)
-    setIndex(i)
-    setStrength(1)
-    set({ ...presets[i].config })
-  }
-  function bursts(scale: number) {
-    const source = presets[index].config.toxicFlow
-    return (source.length ? source : presets[1].config.toxicFlow)
-      .map(b => ({ ...b, qty: Math.max(1, Math.round(b.qty * scale)) }))
-  }
+  function change(patch: Partial<typeof p>) { set({ ...p, ...patch }) }
   return <>
-    <Toolbar lab={1} presets={presets} preset={index} seed={config.seed} select={select}
+    <Toolbar presets={presets} state={p} snapshot={sim.status === 'ready' && result ? { lab: 2, config, result } : null}
+      select={i => { clock.seek(0); set(makerState(i)) }}
       changeSeed={seed => change({ seed })} run={() => { clock.seek(0); change({}) }} />
     <div className="layout">
       <aside>
@@ -87,10 +84,10 @@ export function Lab2MarketMaking() {
             value={config.maxInventory} change={maxInventory => change({ maxInventory })} />
           <label className="row toggle">Toxic flow
             <input type="checkbox" role="switch" checked={enabled}
-              onChange={() => change({ toxicFlow: enabled ? [] : bursts(strength) })} /></label>
+              onChange={() => change({ toxic: !enabled })} /></label>
           {enabled && <>
-            <Slider label="Burst strength" min={0.1} max={2} step={0.1} value={strength} unit="×"
-              change={x => { setStrength(x); change({ toxicFlow: bursts(x) }) }} />
+            <Slider label="Burst strength" min={0.1} max={2} step={0.1} value={p.strength} unit="×"
+              change={strength => change({ strength })} />
             {config.toxicFlow.map(b => <small key={b.startTime}>
               {b.direction} {b.qty} every {b.intervalSec}s · {b.startTime}–{b.endTime}s
             </small>)}
@@ -119,7 +116,7 @@ export function Lab2MarketMaking() {
             <Legend items={[[ 'Spread capture', color.bid ], ['Inventory drag', color.ask],
               ['Naive total', color.blue], ['A-S total', color.accent]]} />
             <Chart label="Active quotes, inventory, PnL components, VPIN and frame OFI" height={725} clock={clock}
-              paint={plot => mmCanvas(plot, result, config.toxicFlow)} />
+              paint={plot => mmCanvas(plot, result, displayed.toxicFlow)} />
           </section>
           <section className="card plot">
             <div className="row"><h2><ChartNoAxesCombined size={17} />Adverse selection · Markout(Δt)</h2>
