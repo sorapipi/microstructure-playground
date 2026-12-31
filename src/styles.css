@@ -1,0 +1,14 @@
+@import "tailwindcss" source(none);
+@import "@fontsource-variable/inter/index.css";
+@import "@fontsource-variable/jetbrains-mono/index.css";
+@source "./App.tsx";
+
+@theme {
+  --font-sans: "Inter Variable", sans-serif;
+  --font-mono: "JetBrains Mono Variable", monospace;
+}
+
+body {
+  color: #102e32;
+  background: #f3f7f6;
+}
