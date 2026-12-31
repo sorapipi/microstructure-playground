@@ -112,4 +112,11 @@ export const LAB3_PRESETS: { name: string; config: Lab3Config }[] = [
     config: { ...LAB3_DEFAULTS, seed: 724, side: 'BUY', sigma: 4, riskAversion: 0.0001, povRate: 0.2 },
   },
 ]
-export const LAB4_DEFAULTS: Lab4Config = { seed: 173, duration: 60 }
+export const LAB4_DEFAULTS = {
+  seed: 173, duration: 60, kind: 'hawkes_bursty', tickSize: 0.01,
+  maxLag: 25, returnBinSec: 0.25, ofiBinSec: 1,
+} satisfies Lab4Config
+export const LAB4_PRESETS: { name: string; config: Lab4Config }[] = [
+  { name: 'Clustered Hawkes flow', config: { ...LAB4_DEFAULTS } },
+  { name: 'Independent Poisson flow', config: { ...LAB4_DEFAULTS, kind: 'poisson_calm' } },
+]

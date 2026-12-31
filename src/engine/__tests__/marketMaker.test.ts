@@ -359,3 +359,21 @@ describe('causal twin books', () => {
     expect(wave.frames[16 * c.fps].midTick).toBeLessThan(control.frames[16 * c.fps].midTick)
   })
 })
+
+it('R1-N2 clamps the new ask against the second bid when only the maker rests at the best bid', () => {
+  // Risk = 4. Mid 105 gives a bid at 102 inside 100/110. Selling two
+  // leaves one of our three there, while the external bid stays at 100.
+  const result = run({
+    ...quiet, riskAversion: 2, volatility: 1, tauEff: 2, kappa: 2,
+    initialBook: {
+      bids: [{ priceTick: 100, quantities: [10] }],
+      asks: [{ priceTick: 110, quantities: [10] }],
+    },
+    manualShocks: [{ type: 'MARKET_SWEEP_SELL', timestamp: 0.5, qty: 2 }],
+  })
+  expect(result.frames[0].avellanedaStoikov.bidTick).toBe(102)
+  expect(result.avellanedaStoikov.fills).toMatchObject([{ priceTick: 102, qty: 2 }])
+  const next = result.avellanedaStoikov.terminal
+  expect(Math.ceil(next.reservationPrice + next.spread / 2)).toBeLessThanOrEqual(100)
+  expect(next.askTick).toBe(101)
+})

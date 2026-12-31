@@ -155,7 +155,48 @@ export interface Lab1Result extends Omit<FlowResult, 'events'> {
   volumes: VolumeLedger
 }
 
-export interface Lab4Config { seed: number; duration: number }
+export type SampleKind = 'hawkes_bursty' | 'poisson_calm'
+export interface DiagnosticSettings {
+  maxLag?: number
+  ofiBinSec?: number
+  returnBinSec?: number
+}
+export interface Lab4Config extends DiagnosticSettings {
+  seed: number
+  duration: number
+  kind?: SampleKind
+  tickSize?: number
+  observations?: MicrostructureObservationStream
+}
+export interface QuoteObservation {
+  timestamp: number
+  bidPrice: number
+  bidQty: number
+  askPrice: number
+  askQty: number
+}
+export interface MicrostructureObservationStream {
+  trades: { timestamp: number; price: number; qty: number; sign: -1 | 1 }[]
+  quotes: QuoteObservation[]
+  eventTimestamps: number[]
+}
+export interface CsvParseResult {
+  schema: 'l1' | 'events'
+  observations: MicrostructureObservationStream
+  rowCount: number
+  truncated: boolean
+  warnings: string[]
+}
+export interface ImpactPoint { ofi: number; deltaP: number }
+export interface ImpactRegression {
+  slope: number
+  intercept: number
+  stdError: number
+  tStat: number | null
+  rSquared: number | null
+  sampleCount: number
+  scatter: ImpactPoint[]
+}
 
 export interface ToxicBurst {
   startTime: number
